@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>후쿠오카 뷰 좋은 타워맨션 매물 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--g:#16a34a;--b:#2563eb;--p:#9333ea;--o:#ea580c;--bg:#f6f7f9;--card:#fff;--line:#e5e7eb;--txt:#111827;--sub:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Hiragino Sans",sans-serif;color:var(--txt);background:var(--bg)}
+header{padding:14px 18px;background:#0f172a;color:#fff}
+header h1{margin:0 0 4px;font-size:19px}
+header .meta{font-size:12.5px;color:#cbd5e1}
+.goals{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.goal{background:#1e293b;border-radius:10px;padding:7px 11px;font-size:12.5px}
+.goal b{font-size:14px}
+.wrap{display:flex;height:calc(100vh - 118px);min-height:520px}
+#side{width:440px;max-width:48%;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg)}
+#map{flex:1}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.card{background:var(--card);margin:10px 12px;border-radius:12px;border:1px solid var(--line);padding:12px;cursor:pointer;transition:box-shadow .15s}
+.card:hover,.card.active{box-shadow:0 0 0 2px #0f172a}
+.card h3{margin:0;font-size:15.5px}
+.card .ja{font-size:12px;color:var(--sub);margin-top:2px}
+.card .info{font-size:12px;color:var(--sub);margin-top:4px}
+.lst{margin-top:8px;border-top:1px dashed var(--line)}
+.row{padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.row .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{color:#fff;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600}
+.t-현실{background:var(--g)}.t-중간{background:var(--b)}.t-꿈{background:var(--p)}.t-영상{background:var(--o)}
+.price{font-weight:700}
+.krw{color:var(--sub);font-size:12px}
+.row .det{color:#374151;font-size:12px;margin-top:3px;line-height:1.5}
+.row a{color:#2563eb;font-size:12px;text-decoration:none;font-weight:600}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.vid{position:relative;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.vid img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;opacity:.92}
+.vid .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:26px;background:#ff0033;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;pointer-events:none}
+.vid .vt{background:#fff;color:var(--txt);font-size:11.5px;padding:5px 6px;line-height:1.35}
+.vid .vt .k{display:inline-block;font-size:10.5px;background:#f1f5f9;border-radius:4px;padding:0 4px;margin-right:3px;color:#475569}
+.vid .vt .n{color:var(--sub);display:block;margin-top:2px}
+.vid .acts{display:flex;gap:4px;padding:0 6px 6px;background:#fff}
+.vid .acts button,.vid .acts a{flex:1;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 0;cursor:pointer;text-align:center;color:#111827;text-decoration:none}
+.novid{font-size:12px;color:var(--sub);margin-top:8px}
+.pin{display:flex;align-items:center;gap:4px;white-space:nowrap;background:#fff;border:2px solid;border-radius:999px;padding:2px 8px 2px 4px;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%)}
+.pin .num{min-width:20px;height:20px;border-radius:50%;color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center}
+.zo .pin .lbl{display:none}.zo .pin{padding:1px;gap:0}
+.no{display:inline-flex;width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:6px;vertical-align:2px}
+.vid .th{position:relative}
+.pin.sel{transform:translate(-50%,-50%) scale(1.15);z-index:999}
+.leaflet-popup-content{margin:10px 12px;font-size:13px;min-width:220px}
+.pp h4{margin:0 0 4px;font-size:14px}
+.pp .l{margin:3px 0}
+.pp img{width:100%;border-radius:6px;margin-top:6px;cursor:pointer}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:10000}
+#modal .box{width:min(960px,94vw);background:#000;border-radius:10px;overflow:hidden}
+#modal iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+#modal .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#111;color:#fff;font-size:13px;gap:10px}
+#modal .bar a{color:#93c5fd}
+#modal .bar button{background:#333;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
+.note{font-size:11.5px;color:var(--sub);padding:6px 14px 14px}
+@media (max-width:820px){.wrap{flex-direction:column-reverse;height:auto}#side{width:100%;max-width:100%;border-right:0}#map{height:55vh;flex:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>후쿠오카 뷰 좋은 타워맨션 매물 지도</h1>
+  <div class="meta" id="meta"></div>
+  <div class="goals" id="goals"></div>
+</header>
+<div class="wrap">
+  <div id="side">
+    <div class="filters" id="filters"></div>
+    <div id="cards"></div>
+    <div class="note" id="note"></div>
+  </div>
+  <div id="map"></div>
+</div>
+<div id="modal"><div class="box"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="bar"><span id="ytt"></span><span><a id="ytl" target="_blank" rel="noopener">유튜브에서 열기</a> &nbsp;<button onclick="closeVid()">닫기</button></span></div></div></div>
+<script>
+const SRC = {"data":{"fx":"1엔=8.22원(2026-12-11)","buildings":[{"name_ja":"アイランドタワースカイクラブ","name_ko":"아일랜드타워 스카이클럽","area":"아일랜드시티(東区 香椎照葉)","address":"福岡市東区香椎照葉3丁目","lat":33.66135,"lng":130.42034,"approx":false,"built":"2008.07","floors_total":"42","listings":[{"tier":"현실","floor":"18/42","size":"82.31㎡ 3LDK","price_jpy":"4,380만엔","price_krw":"약 3.6억원","fees":"17,200+13,200엔(월 3.0만엔)","view":"북동향, 전망 양호","rent":"C동 2LDK 67.93㎡ 14.7만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FG3BSA03/"}],"videos":[{"id":"id8oGbHdHYU","title":"【地上40階】最上階1.3億円超えアイランドタワースカイクラブ【アイランドシティ】","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"최상층 40층 3SLDK 207㎡ 내부·전망(다른 호실)"},{"id":"-UrE-JNERoQ","title":"福岡市東区香椎照葉アイランドタワースカイクラブA棟 27階 南向き 118.35㎡","channel":"福岡クラソ不動産エージェンシー","kind":"building","note":"A동 27층 남향 모서리 118㎡, 시내 랜드마크 조망(다른 호실)"},{"id":"3_UzVJ1P3_s","title":"【福岡のタワーマンション】アイランドタワースカイクラブ　22階部分","channel":"株式会社アトラス【福岡の不動産 中央区博多区の物件はお任せ下さい】","kind":"building","note":"22층 3LDK 103㎡ 전망(다른 호실)"}],"short":"스카이클럽"},{"name_ja":"アイタワー","name_ko":"아이타워","area":"아일랜드시티(東区 香椎照葉)","address":"福岡市東区香椎照葉3丁目","lat":33.66213,"lng":130.42261,"approx":false,"built":"2016.02","floors_total":"45","listings":[{"tier":"현실","floor":"41/45","size":"105.42㎡ 4SLDK","price_jpy":"6,880만엔","price_krw":"약 5.7억원","fees":"14,500+8,430엔(월 2.3만엔)","view":"북서향, \"眺望は絶景\", 오션뷰","rent":"3LDK 104~108㎡ 25~32만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FG3BWA07/"}],"videos":[{"id":"T-zbyHUeRq0","title":"【アイタワー】福岡・照葉にそびえる149mの超高層タワーマンションに潜入 | 高級マンション内覧動画","channel":"Fun Life House","kind":"building","note":"149m 타워 내부·고층 전망(다른 호실)"},{"id":"7J9UwbnuxM4","title":"☆ルームツアーマンション☆アイタワー","channel":"CENTURY21いづみ不動産（センチュリー２１いづみ不動産）","kind":"building","note":"엔트런스·공용부·내부 룸투어"},{"id":"i7ckK5YWkuo","title":"アイタワー３８F動画","channel":"SEASIDEREALESTATE01","kind":"building","note":"38층 호실 짧은 영상(1분)"}],"short":"아이타워"},{"name_ja":"アイランドシティ オーシャン&フォレストタワーレジデンス(EAST/WEST)","name_ko":"아일랜드시티 오션&포레스트 타워레지던스","area":"아일랜드시티(東区 香椎照葉)","address":"福岡市東区香椎照葉6丁目(WEST 6-2-52)","lat":33.6682,"lng":130.42069,"approx":false,"built":"2022.12~2024.01","floors_total":"48(쌍둥이 타워)","listings":[{"tier":"현실","floor":"EAST 42/48","size":"83.5㎡ 3LDK","price_jpy":"7,180만엔","price_krw":"약 5.9억원","fees":"13,400+10,000엔(월 2.3만엔)","view":"동향, 전망 양호","rent":"EAST 3LDK 90.44㎡ 24.4~28만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FG3BGA75/"},{"tier":"중간","floor":"46/47(동 표기 없음)","size":"87.38㎡ 2LDK","price_jpy":"1억7,500만엔","price_krw":"약 14.4억원","fees":"14,000+10,500엔(월 2.5만엔)","view":"남향, 46층 프리미엄 층, 천장 최대 약 3m","rent":"WEST 3LDK 83.5~85.5㎡ 34만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FG3BUA17/"}],"videos":[{"id":"4uFI-01Nw_k","title":"【福岡賃貸】九州一高層！海と森の安らぎに包まれる香椎照葉の48階建て超高級マンションをルームツアー【アイランドシティオーシャン＆フォレスト タワーレジデンス】","channel":"北九州お部屋図鑑【福岡賃貸売買情報】","kind":"building","note":"48층 타워 룸투어: 외관·공용부·전망·발코니(다른 호실)"},{"id":"1EhAALQEvs8","title":"オーシャン＆フォレストタワーレジデンス　福岡市東区新築分譲マンション","channel":"Mansion Movie FUKUOKA","kind":"building","note":"분양 때 모델룸(상층·하층 2종)"},{"id":"gT-j3mFTS4Y","title":"【新築タワマン 35階】まるで高級ラウンジ・そして夜景・・・【アイランドシティ】","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"35층 2LDK 65㎡ 내부+야경(다른 호실)"}],"short":"O&F 타워"},{"name_ja":"ザ・パークハウス福岡タワーズ WEST","name_ko":"더 파크하우스 후쿠오카 타워즈 WEST","area":"지행하마(中央区 地行浜, PayPay돔 옆)","address":"福岡市中央区地行浜2丁目","lat":33.59359,"lng":130.36373,"approx":false,"built":"2019.12","floors_total":"27","listings":[{"tier":"현실","floor":"9/27","size":"82.52㎡ 3LDK","price_jpy":"9,280만엔","price_krw":"약 7.6억원","fees":"18,160+5,780엔(월 2.4만엔)","view":"북서향, PayPay돔 조망","rent":"3LDK 80~82㎡ 25~31만엔, 1LDK 47㎡ 18만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FGPBUA06/"},{"tier":"중간","floor":"24/27","size":"92.49㎡ 2LDK","price_jpy":"1억4,800만엔","price_krw":"약 12.2억원","fees":"20,360+6,480엔(월 2.7만엔)","view":"서향(석양), 돔+하카타만","rent":"위와 같음","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FGPBSA19/"}],"videos":[{"id":"seIlANpeUSA","title":"【ザパークハウス福岡タワーズ】野球好きさん必見！！PayPayドームまで徒歩１分の新築タワマンがとにかく豪華すぎました！３LDKでファミリーさんにもおすすめ【ゆるーく楽しくしおりのルームツアー第二弾】","channel":"福岡 不動産 ルーミックス","kind":"building","note":"WEST동 신축 때 3LDK 룸투어(다른 호실)"},{"id":"YDfqnSEtswE","title":"【販売履歴】ザ・パークハウス福岡タワーズWEST 11階 / 福岡市中央区地行浜2","channel":"売る仲介チャンネル / 戦略的マンション売却","kind":"building","note":"WEST 11층 매매 사례 영상"},{"id":"3rU3MXTG38g","title":"【ルームツアー】2020年築 1億2000万円 27階建てタワーマンション【ザ・パークハウス福岡タワーズ】","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"福岡タワーズ 4LDK 102㎡ 룸투어(2020년 준공이라 EAST동으로 보임)"}],"short":"파크하우스 WEST"},{"name_ja":"グランドメゾン百道浜オーシャン&フォレスト","name_ko":"그랑메종 모모치하마 오션&포레스트","area":"시사이드모모치(早良区 百道浜)","address":"福岡市早良区百道浜3丁目","lat":33.59162,"lng":130.35279,"approx":false,"built":"2010.06","floors_total":"29","listings":[{"tier":"중간","floor":"27/29","size":"77.33㎡ 2LDK","price_jpy":"1억480만엔","price_krw":"약 8.6억원","fees":"9,400+12,200엔(월 2.2만엔)","view":"남서향 오션뷰(같은 건물 다른 매물은 후쿠오카타워+하카타만)","rent":"3LDK 89~91㎡ 32~45만엔, 2LDK 116.58㎡ 75만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FGRBUA0D/"}],"videos":[{"id":"8Gvj0eTaJug","title":"グランドメゾン百道浜オーシャン＆フォレスト　27階","channel":"株式会社リブグラント不動産","kind":"building","note":"27층 모서리 4LDK 127㎡(같은 층 다른 호실, 1분)"},{"id":"jZRoQoWapos","title":"【グランドメゾン百道浜オーシャン＆フォレスト】百道の高級タワーマンションに潜入...福岡タワー目前の圧巻ビューに衝撃【福岡タワマン】","channel":"Fun Life House","kind":"building","note":"후쿠오카타워 바로 앞 전망 내부 투어"},{"id":"b4FsgXjIe-0","title":"【最上階メゾネット】グランドメゾン百道浜オーシャン＆フォレスト 【吹き抜けリビング】","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"최상층 메조네트 143㎡ 높은 천장 거실"}],"short":"그랑메종 모모치"},{"name_ja":"コアマンション大手門タワー","name_ko":"코아맨션 오테몬 타워","area":"오호리·마이즈루공원 옆(中央区 大手門)","address":"福岡市中央区大手門1丁目2-23","lat":33.5894,"lng":130.38636,"approx":false,"built":"2003.08","floors_total":"27","listings":[{"tier":"중간","floor":"14/27","size":"101.32㎡ 3LDK","price_jpy":"1억1,800만엔","price_krw":"약 9.7억원","fees":"10,300+22,088엔(월 3.2만엔)","view":"남향, \"大濠公園を庭にする、14階の眺め\"","rent":"21층 2LDK 104.39㎡ 30만엔","url":"https://suumo.jp/ms/chuko/fukuoka/sc_fukuokashichuo/nc_21888917/"}],"videos":[{"id":"lJB7J9nSwHE","title":"【理想の3LDK】地上27階建コアマンション大手門タワー","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"101.32㎡ 3LDK 룸투어(매물과 같은 면적 타입, 호실 미확인)"},{"id":"3ZZX0qlPPqc","title":"【とりかいハウジング】コアマンション大手門タワー/福岡市中央区大手門/3ＬＤK/赤坂駅徒歩5分/鳥飼ハウジング","channel":"鳥飼ハウジング賃貸","kind":"building","note":"3LDK 임대 호실 내부(2017, 2분)"},{"id":"MxxXFn-LS8Q","title":"福岡屈指の高級住宅街「大濠」周辺エリア タワマンが続々と建設されています グランドメゾン 大手門 コアマンション大手門タワー 福岡再開発2023年10月の資料映像","channel":"福岡びっぐばん！","kind":"area","note":"0:00~0:34 이 건물 외관, 이후 大濠·大手門 신축 타워들"}],"short":"오테몬 타워"},{"name_ja":"Brillia Tower 西新","name_ko":"브릴리아 타워 니시진","area":"西新(早良区, 지하철 西新역 1분)","address":"福岡市早良区西新4丁目1-1","lat":33.58374,"lng":130.36024,"approx":false,"built":"2021.01","floors_total":"39","listings":[{"tier":"중간","floor":"30/39","size":"99.1㎡ 3LDK","price_jpy":"2억8,800만엔","price_krw":"약 23.7억원","fees":"28,100+28,940엔(월 5.7만엔)","view":"북서 모서리, 하카타만+후쿠오카타워","rent":"확인 못 함(SUUMO 월세 매물 없음)","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FGPBGB01/"},{"tier":"꿈","floor":"36/39","size":"101.13㎡ 2LDK","price_jpy":"3억1,000만엔","price_krw":"약 25.5억원","fees":"28,700+29,530엔(월 5.8만엔)","view":"북서향 오션뷰","rent":"확인 못 함","url":"https://suumo.jp/ms/chuko/fukuoka/sc_fukuokashisawara/nc_78550441/"}],"videos":[{"id":"bi_C4OEzhoo","title":"【駅直結型マンション】地上39階建ブリリアタワー西新","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"99.10㎡ 3LDK 룸투어(매물 30층과 같은 면적 타입, 호실 미확인)"},{"id":"kaXuXZ_WXsA","title":"【駅直結のタワマン】地上40階建Brillia Tower西新【PayPayドームビュー】","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"고층 3LDK 80㎡, PayPay돔 뷰(다른 호실)"},{"id":"N7_Lgjn9-Ow","title":"【ブリリアタワー西新】福岡市西新に現れた超高級タワーマンションに突入！福岡市内を一望できる圧巻ビューに脱帽です...住みたいタワマン3本の指に入るかも？しかし家賃は85万円...【福岡タワマン】","channel":"Fun Life House","kind":"building","note":"월세 85만엔 호실 내부, 시내 파노라마"}],"short":"브릴리아 니시진"},{"name_ja":"アトモスももち","name_ko":"아토모스 모모치","area":"시사이드모모치(早良区 百道浜)","address":"福岡市早良区百道浜4丁目31-10","lat":33.59261,"lng":130.34877,"approx":false,"built":"1993.11","floors_total":"25","listings":[{"tier":"꿈","floor":"24(실질 최상층)/25","size":"271.43㎡ 3LLDKK+S","price_jpy":"3억9,800만엔","price_krw":"약 32.7억원","fees":"48,300+19,000엔(월 6.7만엔)","view":"남동향 오션뷰, 디자인 리노베이션","rent":"주거용 월세 매물 없음","url":"https://suumo.jp/ms/chuko/fukuoka/sc_fukuokashisawara/nc_78934532/"}],"videos":[{"id":"8qwI1bIA58g","title":"【ルームツアー】福岡市早良区百道浜の高級中古マンション『アトモスももち』リメイクver","channel":"福岡クラソ不動産エージェンシー","kind":"building","note":"바로 이 매물: 24층 모서리 270㎡ 리노베이션+오션뷰(2026-02)"},{"id":"rLnsN0Cc3dM","title":"アトモスももち","channel":"SEASIDEREALESTATE01","kind":"building","note":"건물 소개 짧은 영상(2015)"},{"id":"3TLHcQSVhYg","title":"アトモス百道から眺める","channel":"街のネタ","kind":"building","note":"아토모스에서 본 전망(1분)"}],"short":"아토모스 모모치"},{"name_ja":"MJR赤坂ゲートタワー","name_ko":"MJR 아카사카 게이트타워(신축)","area":"赤坂(中央区, 天神 옆)","address":"福岡市中央区赤坂1丁目1番(지번)","lat":33.58547,"lng":130.39115,"approx":false,"built":"2027.08 준공 예정(2028.04 입주)","floors_total":"23","listings":[{"tier":"꿈","floor":"층 미공개/23","size":"151.57㎡ 3LDK","price_jpy":"4억5,000만엔","price_krw":"약 37.0억원","fees":"53,100+37,900엔+유리청소 5,100엔, 입주 때 수선기금 265.3만엔·관리준비금 10.6만엔","view":"공개 안 됨","rent":"없음(신축)","url":"https://www.jrkyushu.co.jp/mjr/akasaka-tower/outline.html"}],"videos":[{"id":"K0v1FwlklMg","title":"福岡市の新築タワマン10億円で成約　325平方メートルの3LDK　「MJR赤坂ゲートタワー」【もっと知りたい！】【グッド！モーニング】(2025年12月27日)","channel":"ANNnewsCH","kind":"building","note":"뉴스: 상층 325㎡ 3LDK가 약 10억엔에 계약(2025-12)"},{"id":"wb8_F1UWWck","title":"赤坂タワマン3棟をガチ比較｜買うならどれ？【福岡タワマン】","channel":"福岡タワマンラバー","kind":"building","note":"赤坂 타워 3동 비교(이 건물 포함, 35분)"}],"short":"MJR 아카사카"},{"name_ja":"ザ・ライオンズ大濠公園","name_ko":"더 라이온즈 오호리공원(예시 영상1)","area":"오호리공원(中央区 荒戸, 大濠公園역 1~2분)","address":"福岡市中央区荒戸1丁目3-4","lat":33.59065,"lng":130.37842,"approx":false,"built":"2024.01","floors_total":"15","listings":[{"tier":"영상","floor":"13/15","size":"116㎡ 2LDK","price_jpy":"2억6,000만엔(영상 속 가격, 매물 미확인)","price_krw":"약 21.4억원","fees":"모름","view":"오호리공원 전체+멀리 바다·후쿠오카타워, 3면 창","rent":"13층 116㎡ 90만엔 기록(2026-08), 지금 공실 없음","url":"https://www.youtube.com/watch?v=ljQzxRoslm0"},{"tier":"영상","floor":"5/15","size":"61.77㎡ 2LDK","price_jpy":"1억980만엔(현재 매물)","price_krw":"약 9.0억원","fees":"20,180+7,100엔","view":"","rent":"","url":"https://www.daikyo-anabuki.co.jp/buy/detail/OAL07439/"}],"videos":[{"id":"ljQzxRoslm0","title":"일본 후쿠오카에서 22억짜리 집을 사면 보게 되는 역대급 풍경 l 일본 부동산","channel":"도쿄사는친구들 l 일본 부동산","kind":"building","note":"예시 영상1(한국어): 13층 116㎡ 내부+오호리공원 뷰, 역까지 걷기"},{"id":"hBUi-DwqqZ4","title":"福岡一景色の良い新築マンション爆誕！","channel":"UCHIMIRU【ウチミル】","kind":"building","note":"2LDK 116㎡ 룸투어(영상1과 같은 타입)"},{"id":"JvwlqRzRn0I","title":"【福岡不動産ちゃんねる】大濠公園を一望！100㎡越えの広すぎる1LDK！【中古マンション】","channel":"福岡不動産ちゃんねる","kind":"building","note":"1LDK 100㎡+ 오호리공원 조망 중고 내견(자막으로 건물 확인)"}],"short":"라이온즈 오호리"},{"name_ja":"グランドメゾン福岡 The Central Luxe","name_ko":"그랑메종 후쿠오카 더 센트럴 럭스(예시 영상2)","area":"薬院(中央区 渡辺通, 薬院역 2분)","address":"福岡市中央区渡辺通2丁目7-23","lat":33.58347,"lng":130.40205,"approx":false,"built":"2025.06","floors_total":"18","listings":[{"tier":"영상","floor":"18/18(최상층)","size":"200㎡ 3SLDK+발코니·루프 118㎡","price_jpy":"10억8,000만엔","price_krw":"약 88.8억원","fees":"54,000+28,000엔+기타 9,030엔","view":"남서·북서 모서리, 석양·산 뷰, Minotti 가구 포함","rent":"1LDK 62.25㎡ 25~29.5만엔","url":"https://www.rehouse.co.jp/buy/mansion/bkdetail/FGRBFA14/"}],"videos":[{"id":"0FToQNeemuQ","title":"110억 펜트하우스부터 온천 딸린 별장까지🏡후쿠오카 부동산 투어","channel":"야노시호 YanoShiho","kind":"building","note":"예시 영상2(야노시호): 8:42부터 이 펜트하우스"},{"id":"JkwywrRy4Tw","title":"【圧巻】福岡一のペントハウス、グランドメゾン×イタリア高級家具の幻惑のイリュージョン","channel":"LUVIA 超高級不動産","kind":"building","note":"이 펜트하우스 매물 영상(설명란 링크=매물 페이지)"}],"short":"센트럴 럭스"}]},"goals":[{"label":"1단계 현실 (アイタワー·O&F 40층대)","amount":"약 7억원","sub":""},{"label":"2단계 중간 (지행하마 24층·아일랜드시티 46층)","amount":"약 17억원","sub":""},{"label":"3단계 꿈 (모모치 최상층·MJR 신축)","amount":"약 42억원","sub":""},{"label":"영상2 펜트하우스","amount":"약 104억원","sub":""},{"label":"모두 현금 기준, 살 때 비용·1년 유지비 포함, 엔화 10% 상승 대비","amount":"","sub":""}]};
+const CAN_EMBED = /^https?:$/.test(location.protocol) && location.hostname !== '';
+const D = SRC.data, G = SRC.goals || [];
+const COLORS = {'현실':'#16a34a','중간':'#2563eb','꿈':'#9333ea','영상':'#ea580c'};
+const ORDER = ['현실','중간','꿈','영상'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('meta').textContent = '매물은 2026-12-12에 확인한 것이라 팔렸거나 가격이 바뀌었을 수 있어요 · 환율 ' + (D.fx || '');
+document.getElementById('goals').innerHTML = G.map(g => '<div class="goal">' + esc(g.label) + ' <b>' + esc(g.amount) + '</b>' + (g.sub ? ' <span style="color:#94a3b8">' + esc(g.sub) + '</span>' : '') + '</div>').join('');
+const B = D.buildings.map((b, i) => {
+  const tiers = [...new Set((b.listings || []).map(l => l.tier))].sort((a, c) => ORDER.indexOf(a) - ORDER.indexOf(c));
+  return { ...b, i, tiers, main: tiers[0] || '현실' };
+});
+const map = L.map('map', { zoomControl: true });
+const street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' }).addTo(map);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' });
+L.control.layers({ '지도': street, '위성 사진': sat }, null, { position: 'topright' }).addTo(map);
+const markers = {};
+function shortName(b) { return b.name_ko || b.name_ja; }
+function minPrice(b) { const l = (b.listings || [])[0]; return l ? String(l.price_jpy).split('(')[0].trim() : ''; }
+function popupHtml(b) {
+  let h = '<div class="pp"><h4>' + esc(shortName(b)) + '</h4>';
+  (b.listings || []).forEach(l => { h += '<div class="l"><span class="badge t-' + esc(l.tier) + '">' + esc(l.tier) + '</span> ' + esc(l.floor) + ' · ' + esc(l.size) + ' · <b>' + esc(l.price_jpy) + '</b> ' + (l.url ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">매물</a>' : '') + '</div>'; });
+  const v = (b.videos || [])[0];
+  if (v) h += '<img src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" onclick="openVid(\'' + esc(v.id) + '\',' + b.i + ',0)" title="영상 재생">';
+  h += '<div style="margin-top:6px"><a href="#" onclick="focusCard(' + b.i + ');return false">목록에서 자세히 보기</a></div></div>';
+  return h;
+}
+B.forEach(b => {
+  if (typeof b.lat !== 'number' || typeof b.lng !== 'number' || !b.lat) return;
+  const c = COLORS[b.main];
+  const icon = L.divIcon({ className: '', html: '<div class="pin" id="pin' + b.i + '" style="border-color:' + c + '"><span class="num" style="background:' + c + '">' + (b.i + 1) + '</span><span class="lbl">' + esc(b.short || shortName(b)) + ' <span style="color:' + c + '">' + esc(minPrice(b)) + '</span></span></div>', iconSize: null });
+  const m = L.marker([b.lat, b.lng], { icon }).addTo(map).bindPopup(popupHtml(b), { maxWidth: 300 });
+  m.on('click', () => highlight(b.i, false));
+  markers[b.i] = m;
+});
+function fit(list) { const pts = list.filter(b => markers[b.i]).map(b => [b.lat, b.lng]); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); }
+const zoomCls = () => document.getElementById('map').classList.toggle('zo', map.getZoom() < 14);
+map.on('zoomend', zoomCls);
+fit(B); zoomCls();
+function cardHtml(b) {
+  let h = '<div class="card" id="card' + b.i + '" onclick="selectB(' + b.i + ')">';
+  h += '<h3><span class="no" style="background:' + COLORS[b.main] + '">' + (b.i + 1) + '</span>' + esc(b.name_ko || b.name_ja) + '</h3>';
+  if (b.name_ko && b.name_ja) h += '<div class="ja">' + esc(b.name_ja) + '</div>';
+  const info = [b.area, b.built ? b.built + ' 준공' : '', b.floors_total ? '총 ' + b.floors_total : '', b.approx ? '위치 대략' : ''].filter(Boolean).join(' · ');
+  if (info) h += '<div class="info">' + esc(info) + '</div>';
+  h += '<div class="lst">';
+  (b.listings || []).forEach(l => {
+    h += '<div class="row"><div class="top"><span class="badge t-' + esc(l.tier) + '">' + esc(l.tier) + '</span><span>' + esc([l.floor, l.size].filter(Boolean).join(' · ')) + '</span> <span class="price">' + esc(l.price_jpy) + '</span> <span class="krw">' + esc(l.price_krw) + '</span></div>';
+    const det = [l.view ? '뷰: ' + l.view : '', l.fees ? '관리비+수선: ' + l.fees : '', l.rent ? '같은 건물 월세: ' + l.rent : ''].filter(Boolean).join('<br>');
+    h += '<div class="det">' + det.split('<br>').map(esc).join('<br>') + '</div>';
+    if (l.url) h += '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">매물 페이지 보기 ↗</a>';
+    h += '</div>';
+  });
+  h += '</div>';
+  if ((b.videos || []).length) {
+    h += '<div class="vids">';
+    b.videos.forEach((v, k) => {
+      h += '<div class="vid"><div class="th"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg" onclick="event.stopPropagation();openVid(\'' + esc(v.id) + '\',' + b.i + ',' + k + ')" style="cursor:pointer"><div class="play">▶</div></div>';
+      h += '<div class="vt"><span class="k">' + (v.kind === 'area' ? '동네' : '이 건물') + '</span>' + esc(v.title) + '<span class="n">' + esc([v.channel, v.note].filter(Boolean).join(' · ')) + '</span></div>';
+      h += '<div class="acts">' + (CAN_EMBED ? '<button onclick="event.stopPropagation();openVid(\'' + esc(v.id) + '\',' + b.i + ',' + k + ')">여기서 재생</button>' : '') + '<a href="https://www.youtube.com/watch?v=' + esc(v.id) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">유튜브에서 보기 ↗</a></div></div>';
+    });
+    h += '</div>';
+  } else h += '<div class="novid">이 건물을 보여 주는 영상은 찾지 못했어요.</div>';
+  return h + '</div>';
+}
+let filter = '전체';
+function render() {
+  const list = B.filter(b => filter === '전체' || b.tiers.includes(filter));
+  document.getElementById('cards').innerHTML = list.map(cardHtml).join('');
+  B.forEach(b => { const m = markers[b.i]; if (!m) return; const show = list.includes(b); if (show && !map.hasLayer(m)) m.addTo(map); if (!show && map.hasLayer(m)) map.removeLayer(m); });
+  document.getElementById('filters').innerHTML = ['전체', ...ORDER].map(t => '<button class="chip' + (t === filter ? ' on' : '') + '" onclick="setF(\'' + t + '\')">' + (t === '영상' ? '예시 영상 집' : t) + '</button>').join('');
+  fit(list);
+}
+function setF(t) { filter = t; render(); }
+function highlight(i, scroll) {
+  document.querySelectorAll('.card.active').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.pin.sel').forEach(e => e.classList.remove('sel'));
+  const c = document.getElementById('card' + i); if (c) { c.classList.add('active'); if (scroll !== false) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  const p = document.getElementById('pin' + i); if (p) p.classList.add('sel');
+}
+function selectB(i) { const m = markers[i]; if (m) { map.flyTo(m.getLatLng(), 15, { duration: .6 }); setTimeout(() => m.openPopup(), 650); } highlight(i, false); }
+function focusCard(i) { if (filter !== '전체' && !B[i].tiers.includes(filter)) setF('전체'); highlight(i, true); }
+function openVid(id, bi, k) {
+  const v = B[bi].videos[k];
+  if (!CAN_EMBED) { window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener'); return; }
+  document.getElementById('yt').src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+  document.getElementById('ytt').textContent = (B[bi].name_ko || B[bi].name_ja) + ' · ' + (v.title || '');
+  document.getElementById('ytl').href = 'https://www.youtube.com/watch?v=' + id;
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeVid() { document.getElementById('yt').src = ''; document.getElementById('modal').style.display = 'none'; }
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeVid(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeVid(); });
+document.getElementById('note').textContent = '영상 썸네일을 누르면 유튜브가 새 창으로 열려요. 오른쪽 위에서 위성 사진으로 바꿔 전망 방향을 볼 수 있어요. 가격은 매물 사이트에 표시된 값이고, 문의·연락은 하지 않았어요.';
+render();
+</script>
+</body>
+</html>
